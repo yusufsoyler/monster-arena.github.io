@@ -1,0 +1,1190 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canavar Arenası v4.0 - Kart Savaşları</title>
+    <style>
+        /* GENEL TASARIM */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121220;
+            color: #ecf0f1;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+            user-select: none;
+            overflow-x: hidden;
+            transition: background 0.2s;
+        }
+
+        /* Ekran titremesi için body wrapper */
+        .shake-screen { animation: screenShake 0.3s ease-in-out; }
+
+        h1 { 
+            color: #e94560; 
+            text-shadow: 0 0 10px rgba(233, 69, 96, 0.5); 
+            letter-spacing: 3px; 
+            margin-bottom: 20px;
+        }
+        
+        .container { max-width: 900px; margin: 0 auto; position: relative; }
+
+        /* KART TASARIMI (SEÇİM EKRANI) */
+        #selection-screen { display: flex; flex-direction: column; align-items: center; }
+        .card-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+
+        .card {
+            background: linear-gradient(145deg, #1f2a48, #16213e);
+            border: 1px solid #533483;
+            border-radius: 15px;
+            padding: 15px;
+            width: 160px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .card:hover {
+            transform: translateY(-10px) scale(1.05);
+            border-color: #e94560;
+            box-shadow: 0 10px 25px rgba(233, 69, 96, 0.3);
+        }
+
+        .card-img-container {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #2c3e50, #1a1a2e);
+            border: 2px solid #4cc9f0;
+            overflow: hidden;
+            margin-bottom: 10px;
+            box-shadow: 0 0 10px rgba(76, 201, 240, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 5px; /* İkon kenarlara yapışmasın */
+        }
+
+        .card-img {
+            width: 90%;
+            height: 90%;
+            object-fit: contain; /* Resim kırpılmasın */
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5));
+        }
+
+        .stats { font-size: 11px; text-align: left; color: #cfd8dc; margin-top: 10px; line-height: 1.6; width: 100%; }
+        .stat-row { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .stat-val { color: #4cc9f0; font-weight: bold; }
+
+        /* SAVAŞ ALANI */
+        #battle-screen { display: none; margin-top: 10px; }
+
+        .arena {
+            display: flex;
+            justify-content: space-between; /* Kenarlara yasla */
+            align-items: center;
+            margin-bottom: 20px;
+            background: rgba(0,0,0,0.2);
+            padding: 40px 20px;
+            border-radius: 20px;
+            border: 1px solid #2a2a40;
+            position: relative;
+            min-height: 320px;
+            overflow: visible;
+        }
+
+        .fighter {
+            text-align: center;
+            position: relative;
+            width: 220px;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* PORTRE ÇERÇEVESİ */
+        .portrait-frame {
+            width: 160px;
+            height: 160px;
+            position: relative;
+            margin-bottom: 10px;
+            transition: transform 0.1s;
+            transform-origin: center bottom;
+        }
+
+        .portrait-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle at center, #34495e, #111);
+            border: 4px solid #fff;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            overflow: hidden;
+            position: relative;
+            z-index: 2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .player-frame .portrait-inner { border-color: #4cc9f0; box-shadow: 0 0 25px rgba(76, 201, 240, 0.4); }
+        .enemy-frame .portrait-inner { border-color: #ff6b6b; box-shadow: 0 0 25px rgba(255, 107, 107, 0.4); }
+
+        .fighter-img {
+            width: 85%;
+            height: 85%;
+            object-fit: contain;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.6));
+            transform: scale(1);
+        }
+
+        /* DUYGU BALONCUĞU */
+        .speech-bubble {
+            position: absolute;
+            top: -40px; left: 50%;
+            transform: translateX(-50%) scale(0);
+            background: #fff;
+            color: #222;
+            padding: 8px 15px;
+            border-radius: 15px;
+            font-size: 14px;
+            font-weight: bold;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 20;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .speech-bubble.visible {
+            transform: translateX(-50%) scale(1);
+            opacity: 1;
+            top: -60px;
+        }
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -6px; left: 50%;
+            transform: translateX(-50%);
+            border-width: 6px;
+            border-style: solid;
+            border-color: #fff transparent transparent transparent;
+        }
+
+        /* BUFF GÖSTERGELERİ */
+        .status-effects {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 5px;
+            height: 20px;
+        }
+        .status-icon {
+            font-size: 16px;
+            animation: pulse 1s infinite;
+        }
+
+        /* Korku Efekti (Titreme) */
+        .scared {
+            animation: fearShake 0.5s infinite;
+        }
+        .scared .fighter-img {
+            filter: grayscale(0.5) sepia(0.5) drop-shadow(0 0 5px red);
+        }
+
+        @keyframes fearShake {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(-2px, 2px) rotate(-2deg); }
+            50% { transform: translate(2px, -2px) rotate(2deg); }
+            75% { transform: translate(-2px, 2px) rotate(-2deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        /* VS YAZISI */
+        .vs-badge {
+            font-size: 40px;
+            font-weight: 900;
+            color: rgba(255,255,255,0.1);
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 0;
+        }
+
+        /* CAN BARLARI */
+        .health-bar-bg {
+            width: 100%;
+            height: 15px;
+            background: #0f0f1a;
+            border-radius: 10px;
+            margin: 10px auto 5px auto;
+            border: 2px solid #2a2a40;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 0 5px #000;
+        }
+
+        .health-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2ecc71, #27ae60);
+            width: 100%;
+            transition: width 0.2s ease-out, background 0.2s;
+        }
+
+        /* MANA BARI */
+        .mana-bar-container {
+            width: 100%;
+            height: 10px;
+            background: #1a1a2e;
+            border-radius: 5px;
+            margin-top: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+        .mana-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #2980b9);
+            width: 0%;
+            transition: width 0.5s linear;
+        }
+        .mana-text {
+            font-size: 12px;
+            color: #3498db;
+            font-weight: bold;
+            margin-top: 2px;
+        }
+
+        .hp-text {
+            font-size: 16px; font-weight: bold; margin-bottom: 5px;
+            text-shadow: 0 2px 2px #000;
+        }
+
+        /* SAVAŞ KARTLARI ALANI */
+        #battle-deck-area {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            min-height: 140px;
+            align-items: center;
+        }
+
+        .battle-card {
+            width: 90px;
+            height: 120px;
+            background: #2c3e50;
+            border: 2px solid #7f8c8d;
+            border-radius: 8px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+        }
+
+        .battle-card:hover {
+            transform: translateY(-5px) scale(1.1);
+            z-index: 10;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.6);
+        }
+        
+        .battle-card:active { transform: scale(0.95); }
+
+        .battle-card.disabled {
+            filter: grayscale(100%);
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Kart Türleri Renkleri */
+        .card-type-atk { border-color: #e74c3c; background: linear-gradient(180deg, #3a1c1c, #2c3e50); }
+        .card-type-def { border-color: #3498db; background: linear-gradient(180deg, #1c2a3a, #2c3e50); }
+        .card-type-heal { border-color: #2ecc71; background: linear-gradient(180deg, #1c3a23, #2c3e50); }
+        .card-type-magic { border-color: #9b59b6; background: linear-gradient(180deg, #2a1c3a, #2c3e50); }
+
+        .b-card-cost {
+            position: absolute;
+            top: -8px; right: -8px;
+            background: #3498db;
+            color: white;
+            border-radius: 50%;
+            width: 24px; height: 24px;
+            font-weight: bold;
+            line-height: 24px;
+            font-size: 14px;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .b-card-icon { font-size: 32px; margin-top: 10px; }
+        .b-card-name { font-size: 10px; color: #fff; font-weight: bold; text-align: center; }
+        .b-card-desc { font-size: 9px; color: #bdc3c7; text-align: center; line-height: 1.1; margin-bottom: 5px; }
+
+        /* KONTROLLER VE HIZ BUTONLARI */
+        .control-panel {
+            background: #16213e;
+            padding: 10px;
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            margin-bottom: 15px;
+        }
+
+        .speed-controls {
+            display: flex;
+            gap: 5px;
+            background: #0f0f1a;
+            padding: 5px;
+            border-radius: 8px;
+        }
+
+        .speed-btn {
+            background: transparent;
+            border: none;
+            color: #666;
+            padding: 8px 15px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 5px;
+            transition: all 0.2s;
+            box-shadow: none;
+        }
+
+        .speed-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
+        
+        .speed-btn.active {
+            background: #e94560;
+            color: white;
+            box-shadow: 0 0 10px rgba(233, 69, 96, 0.5);
+        }
+
+        .main-btn {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 22px;
+            cursor: pointer;
+            border-radius: 50px; /* Hap şekli */
+            font-weight: 800;
+            box-shadow: 0 5px 0 #c0392b, 0 10px 20px rgba(233, 69, 96, 0.4);
+            transition: all 0.1s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .main-btn:active { transform: translateY(5px); box-shadow: 0 0 0 #c0392b; }
+        .main-btn:disabled { background: #555; box-shadow: none; cursor: not-allowed; opacity: 0.5; transform: none; }
+
+        /* OYUN SONU MENÜSÜ */
+        #end-game-menu {
+            display: none;
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            background: rgba(22, 33, 62, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid #4cc9f0;
+            z-index: 10;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+        }
+
+        .menu-btn {
+            margin: 10px;
+            padding: 12px 25px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: transform 0.1s;
+        }
+        
+        .btn-blue { background: #4cc9f0; color: #121220; }
+        .btn-red { background: #ff6b6b; color: #fff; }
+        .menu-btn:hover { transform: scale(1.05); }
+
+        /* LOG */
+        #log {
+            background: #0f0f1a;
+            height: 100px;
+            overflow-y: auto;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: left;
+            font-family: 'Courier New', monospace;
+            border: 1px solid #2a2a40;
+            font-size: 13px;
+            box-shadow: inset 0 0 10px #000;
+        }
+        .log-entry { margin: 4px 0; padding-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.05); color: #888; }
+        .log-crit { color: #f1c40f; text-shadow: 0 0 5px rgba(241, 196, 15, 0.3); }
+        .log-dmg { color: #ff6b6b; }
+        .log-heal { color: #2ecc71; }
+        .log-magic { color: #9b59b6; }
+
+        /* --- ANİMASYONLAR (GELİŞMİŞ) --- */
+
+        /* Yüzen Hasar */
+        .floating-damage {
+            position: absolute;
+            top: -20px; left: 50%;
+            transform: translateX(-50%) scale(0.5);
+            font-size: 48px;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 3px 3px 0 #000, -1px -1px 0 #000;
+            pointer-events: none;
+            z-index: 100;
+            opacity: 0;
+            animation: popUp 0.8s forwards;
+        }
+        .crit-text { color: #f1c40f; font-size: 64px; text-shadow: 4px 4px 0 #c0392b; z-index: 101; }
+
+        @keyframes popUp {
+            0% { opacity: 0; transform: translateX(-50%) scale(0.5) translateY(0); }
+            15% { opacity: 1; transform: translateX(-50%) scale(1.2) translateY(-20px); }
+            100% { opacity: 0; transform: translateX(-50%) scale(1) translateY(-80px); }
+        }
+
+        /* Vuruş Efekti (Spark) */
+        .hit-spark {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            pointer-events: none;
+            z-index: 50;
+            animation: sparkAnim 0.4s forwards;
+        }
+        @keyframes sparkAnim {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+        }
+
+        /* Saldırı Hareketleri (Gerilme ve Atılma) */
+        .attack-anim-right { animation: lungeRight 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .attack-anim-left { animation: lungeLeft 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        @keyframes lungeRight {
+            0% { transform: translateX(0) rotate(0); }
+            30% { transform: translateX(-30px) rotate(-5deg); } /* Geri çekilme */
+            50% { transform: translateX(100px) rotate(10deg); } /* Vuruş */
+            100% { transform: translateX(0) rotate(0); } /* Geri Dönüş */
+        }
+
+        @keyframes lungeLeft {
+            0% { transform: translateX(0) rotate(0); }
+            30% { transform: translateX(30px) rotate(5deg); }
+            50% { transform: translateX(-100px) rotate(-10deg); }
+            100% { transform: translateX(0) rotate(0); }
+        }
+
+        /* Darbe Yeme (Ezilme) */
+        .hit-anim { animation: squish 0.3s; }
+        @keyframes squish {
+            0% { transform: scale(1); filter: brightness(1); }
+            20% { transform: scale(1.2, 0.8); filter: brightness(3) sepia(1) hue-rotate(-50deg) saturate(5); } /* Kırmızı flaş ve basıklık */
+            40% { transform: scale(0.9, 1.1); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* Ekran Sallantısı */
+        @keyframes screenShake {
+            0% { transform: translate(0,0); }
+            25% { transform: translate(-5px, 5px); }
+            50% { transform: translate(5px, -5px); }
+            75% { transform: translate(-5px, 5px); }
+            100% { transform: translate(0,0); }
+        }
+
+        @keyframes popIn { from { opacity: 0; transform: translate(-50%, -40%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+
+        .dead { 
+            filter: grayscale(100%) brightness(0.5) !important; 
+            opacity: 0.6; 
+            transform: scale(0.9) !important; 
+            transition: 1s; 
+        }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+
+    <div class="container">
+        <h1>🔥 CANAVAR ARENASI v4.0 🔥</h1>
+        
+        <!-- SEÇİM EKRANI -->
+        <div id="selection-screen">
+            <h3 style="color:#bbb">Savaşçını Seç ve Başla</h3>
+            <div class="card-grid" id="card-container"></div>
+        </div>
+
+        <!-- SAVAŞ EKRANI -->
+        <div id="battle-screen">
+            
+            <div class="arena">
+                <div class="vs-badge">VS</div>
+
+                <!-- OYUNCU -->
+                <div class="fighter" id="player-div">
+                    <div id="player-bubble" class="speech-bubble">Let's go!</div>
+                    
+                    <!-- Portre Çerçevesi -->
+                    <div class="portrait-frame player-frame" id="p-frame">
+                        <div class="portrait-inner">
+                            <img src="" class="fighter-img" id="p-img" alt="Player">
+                        </div>
+                    </div>
+
+                    <h3 id="p-name" style="color:#4cc9f0; margin:5px 0;">Oyuncu</h3>
+                    
+                    <!-- Can Barı -->
+                    <div class="health-bar-bg"><div id="p-hp-bar" class="health-bar-fill"></div></div>
+                    <div id="p-hp-text" class="hp-text">100</div>
+                    
+                    <!-- Mana Barı -->
+                    <div class="mana-bar-container">
+                        <div id="p-mana-bar" class="mana-bar-fill"></div>
+                    </div>
+                    <div id="p-mana-text" class="mana-text">Mana: 0/10</div>
+
+                    <!-- Bufflar -->
+                    <div id="p-status" class="status-effects"></div>
+                </div>
+                
+                <!-- DÜŞMAN -->
+                <div class="fighter" id="enemy-div">
+                    <div id="enemy-bubble" class="speech-bubble">Grrr...</div>
+                    
+                    <!-- Portre Çerçevesi -->
+                    <div class="portrait-frame enemy-frame" id="e-frame">
+                        <div class="portrait-inner">
+                            <img src="" class="fighter-img" id="e-img" alt="Enemy">
+                        </div>
+                    </div>
+
+                    <h3 id="e-name" style="color:#ff6b6b; margin:5px 0;">Düşman</h3>
+                    
+                    <div class="health-bar-bg"><div id="e-hp-bar" class="health-bar-fill"></div></div>
+                    <div id="e-hp-text" class="hp-text">100</div>
+
+                    <!-- Bufflar -->
+                    <div id="e-status" class="status-effects"></div>
+                </div>
+            </div>
+
+            <!-- KARTLAR (DECK) -->
+            <div id="battle-deck-area">
+                <span style="color:#aaa; font-size:12px;">KARTLAR YÜKLENİYOR...</span>
+            </div>
+
+            <!-- KONTROLLER -->
+            <div class="control-panel" id="battle-controls">
+                <!-- Hız Ayarları -->
+                <div class="speed-controls">
+                    <span style="color:#888; font-size:12px; align-self:center; margin-right:5px;">HIZ:</span>
+                    <button class="speed-btn active" onclick="setSpeed(1)">1x</button>
+                    <button class="speed-btn" onclick="setSpeed(2)">2x</button>
+                    <button class="speed-btn" onclick="setSpeed(4)">4x</button>
+                    <button class="speed-btn" onclick="setSpeed(10)">MAX</button>
+                </div>
+
+                <button class="main-btn" id="btn-start-fight" onclick="startAutoBattle()">⚔️ SAVAŞI BAŞLAT</button>
+            </div>
+
+            <div id="log">
+                <div class="log-entry">Savaşçı seçildi. Arena hazır...</div>
+            </div>
+
+            <!-- OYUN SONU MODAL -->
+            <div id="end-game-menu">
+                <h1 id="end-game-title" style="margin:0 0 20px 0;">SONUÇ</h1>
+                <p id="end-game-msg" style="margin-bottom:30px; color:#ccc;">...</p>
+                <button class="menu-btn btn-blue" onclick="returnToMenu()">🏠 Ana Menü</button>
+                <button class="menu-btn btn-red" onclick="location.reload()">🔄 Tekrar Oyna</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- YARDIMCI: Resim URL Üretici (Icons8 Kullanımı) ---
+        function getMonsterImage(imgKey) {
+            // Icons8 Color Stili - Yüksek Kaliteli ve Temiz
+            return `https://img.icons8.com/color/480/${imgKey}.png`;
+        }
+
+        // --- VERİLER ---
+        // Özel imgKey'ler ile alakalı resimler
+        // "Bazı fotoğraflar yok" uyarısı için çok daha garantili anahtar kelimeler (standard english) kullanıldı.
+        const monsters = [
+            { id: 0, imgKey: "dragon", name: "Kızıl Ejder", hp: 300, atk: 25, def: 15, crit: 10, desc: "Boss: Dengeli Güç" },
+            { id: 1, imgKey: "statue", name: "Taş Golem", hp: 400, atk: 12, def: 45, crit: 0, desc: "Tank: Yüksek Defans" },
+            { id: 2, imgKey: "ghost", name: "Gölge Ruh", hp: 140, atk: 40, def: 5, crit: 45, desc: "Suikastçı: Yüksek Kritik" },
+            { id: 3, imgKey: "orc", name: "Savaşçı Ork", hp: 240, atk: 20, def: 10, crit: 15, desc: "Bruiser: Dayanıklı" },
+            { id: 4, imgKey: "vampire", name: "Vampir Lordu", hp: 180, atk: 18, def: 10, crit: 25, desc: "Pasif: Can Çalar" },
+            { id: 5, imgKey: "skeleton", name: "Kemik İskelet", hp: 110, atk: 35, def: 0, crit: 20, desc: "Glass Cannon" },
+            { id: 6, imgKey: "jellyfish", name: "Dev Balçık", hp: 450, atk: 8, def: 0, crit: 5, desc: "Sünger: Çok Can" }, // Jellyfish blob yapısı için en güvenli görseldir
+            { id: 7, imgKey: "knight", name: "Kara Şövalye", hp: 200, atk: 18, def: 25, crit: 10, desc: "Dengeli" },
+            { id: 8, imgKey: "wizard", name: "Yüce Büyücü", hp: 130, atk: 30, def: 5, crit: 20, desc: "Yüksek Hasar" },
+            { id: 9, imgKey: "ninja", name: "Ninja Goblin", hp: 150, atk: 16, def: 5, crit: 60, desc: "Kumarbaz: %60 Kritik" }
+        ];
+
+        // SAVAŞ KARTLARI HAVUZU
+        const battleCards = [
+            { id: 'heal_1', name: "İyileşme", type: "heal", cost: 3, icon: "💚", desc: "+50 Can", effect: (p, e) => { 
+                heal(p, 50); return "Can yenilendi!"; 
+            }},
+            { id: 'atk_1', name: "Öfke", type: "atk", cost: 4, icon: "⚔️", desc: "+%50 Hasar (5sn)", effect: (p, e) => { 
+                addBuff(p, 'atk', 0.5, 5000); return "Öfke modu aktif!"; 
+            }},
+            { id: 'def_1', name: "Demir Deri", type: "def", cost: 3, icon: "🛡️", desc: "+30 Defans (5sn)", effect: (p, e) => { 
+                addBuff(p, 'def', 30, 5000); return "Kalkan yükseltildi!"; 
+            }},
+            { id: 'magic_1', name: "Alev Topu", type: "magic", cost: 4, icon: "🔥", desc: "60 Direk Hasar", effect: (p, e) => { 
+                dealDirectDamage(e, 60); return "Alev topu atıldı!"; 
+            }},
+            { id: 'magic_2', name: "Zayıflat", type: "magic", cost: 4, icon: "❄️", desc: "Rakip Hasarı -%50", effect: (p, e) => { 
+                addBuff(e, 'weak', 0.5, 5000); return "Rakip zayıflatıldı!"; 
+            }},
+            { id: 'atk_2', name: "Keskin Göz", type: "atk", cost: 2, icon: "👁️", desc: "Sonraki Vuruş Kritik", effect: (p, e) => { 
+                p.nextHitCrit = true; return "Kritik vuruş hazır!"; 
+            }},
+            { id: 'heal_2', name: "Küçük İksir", type: "heal", cost: 1, icon: "🧪", desc: "+20 Can", effect: (p, e) => { 
+                heal(p, 20); return "Hızlı yudum."; 
+            }},
+            { id: 'magic_3', name: "Yıldırım", type: "magic", cost: 5, icon: "⚡", desc: "100 Hasar", effect: (p, e) => { 
+                dealDirectDamage(e, 100); return "Yıldırım düştü!"; 
+            }}
+        ];
+
+        // DUYGU SİSTEMİ REPLİKLERİ
+        const emotionPhrases = {
+            start: ["Seni yok edeceğim!", "Hazır mısın?", "Hadi başlayalım!", "Merhamet yok!", "Görüşeceğiz!"],
+            attack: ["Al bunu!", "Hıaa!", "Geber!", "Hisset!", "Yakaladım!"],
+            crit: ["BOOOOM!", "Paramparça!", "KRİTİK!", "Yok oldun!", "Çok güçlü!"],
+            hit: ["Ah!", "Bu acıttı...", "Hafif geldi!", "Pes etmem!", "Sadece sıyrık."],
+            fear: ["Korkuyorum...", "Çok kanım aktı...", "Yardım edin!", "Ölüyorum...", "Hayır..."],
+            win: ["Zafer benim!", "Çok kolaydı!", "Ben efsaneyim!", "Güç benimle!", "Ezdin geçtin!"],
+            lose: ["Olamaz...", "Her şey kararıyor...", "İntikam...", "Bitti...", "Üzgünüm..."]
+        };
+
+        let player = {};
+        let enemy = {};
+        let isBattleOver = false;
+        
+        // Mana & Kart Değişkenleri
+        let playerMana = 0;
+        const MAX_MANA = 10;
+        let manaInterval = null;
+        let hand = []; // Oyuncunun elindeki 4 kart
+
+        // Hız Ayarları
+        let speedMultiplier = 1;
+        const BASE_TURN_DELAY = 1500;
+
+        // DOM
+        const selectionScreen = document.getElementById('selection-screen');
+        const battleScreen = document.getElementById('battle-screen');
+        const cardContainer = document.getElementById('card-container');
+        const logBox = document.getElementById('log');
+        const endGameMenu = document.getElementById('end-game-menu');
+        const battleDeckArea = document.getElementById('battle-deck-area');
+        const manaBarFill = document.getElementById('p-mana-bar');
+        const manaText = document.getElementById('p-mana-text');
+
+        // --- BAŞLAT ---
+        function initGame() {
+            cardContainer.innerHTML = "";
+            monsters.forEach(m => {
+                const imgUrl = getMonsterImage(m.imgKey);
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-img-container">
+                        <img src="${imgUrl}" class="card-img" alt="${m.name}">
+                    </div>
+                    <div style="font-weight:bold; color:#fff;">${m.name}</div>
+                    <div class="stats">
+                        <div class="stat-row"><span>Can:</span> <span class="stat-val">${m.hp}</span></div>
+                        <div class="stat-row"><span>Atk:</span> <span class="stat-val">${m.atk}</span></div>
+                        <div class="stat-row"><span>Def:</span> <span class="stat-val">${m.def}</span></div>
+                    </div>
+                    <div style="font-size:9px; color:#666; margin-top:5px;">${m.desc}</div>
+                `;
+                card.onclick = () => prepareBattle(m);
+                cardContainer.appendChild(card);
+            });
+        }
+
+        // --- HAZIRLIK ---
+        function prepareBattle(selectedMonster) {
+            isBattleOver = false;
+            document.getElementById('btn-start-fight').disabled = false;
+            document.getElementById('btn-start-fight').style.display = 'block';
+            document.getElementById('btn-start-fight').innerText = "⚔️ SAVAŞI BAŞLAT";
+            endGameMenu.style.display = 'none';
+            
+            // Reset
+            player = { ...selectedMonster, maxHp: selectedMonster.hp, type: 'player', buffs: {}, nextHitCrit: false };
+            player.imageUrl = getMonsterImage(player.imgKey);
+
+            let enemyIndex;
+            do { enemyIndex = Math.floor(Math.random() * monsters.length); } 
+            while (monsters[enemyIndex].id === player.id);
+            // Kart sistemiyle dengelemek için düşman canını %30 artır
+            let enemyBase = monsters[enemyIndex];
+            let buffedHp = Math.floor(enemyBase.hp * 1.3);
+            enemy = { ...enemyBase, hp: buffedHp, maxHp: buffedHp, type: 'enemy', buffs: {}, nextHitCrit: false };
+            enemy.imageUrl = getMonsterImage(enemy.imgKey);
+
+            // UI Update
+            document.getElementById('p-name').innerText = player.name;
+            document.getElementById('p-img').src = player.imageUrl;
+            document.getElementById('e-name').innerText = enemy.name;
+            document.getElementById('e-img').src = enemy.imageUrl;
+            
+            // Clear Status
+            document.getElementById('p-status').innerHTML = '';
+            document.getElementById('e-status').innerHTML = '';
+
+            // Reset Mana
+            playerMana = 2; // 2 Mana ile başla
+            updateManaUI();
+            generateInitialHand();
+
+            logBox.innerHTML = "";
+            selectionScreen.style.display = 'none';
+            battleScreen.style.display = 'block';
+            
+            updateUI();
+            log(`🚩 Hazırlık tamamlandı. ${player.name} vs ${enemy.name} (Bufflı)`);
+            
+            setTimeout(() => triggerEmote('player', 'start'), 500);
+            setTimeout(() => triggerEmote('enemy', 'start'), 1200);
+        }
+
+        // --- KART SİSTEMİ ---
+        function generateInitialHand() {
+            hand = [];
+            for(let i=0; i<4; i++) {
+                hand.push(getRandomCard());
+            }
+            renderHand();
+        }
+
+        function getRandomCard() {
+            return battleCards[Math.floor(Math.random() * battleCards.length)];
+        }
+
+        function renderHand() {
+            battleDeckArea.innerHTML = "";
+            hand.forEach((card, index) => {
+                const cardEl = document.createElement('div');
+                cardEl.className = `battle-card card-type-${card.type}`;
+                if(playerMana < card.cost) cardEl.classList.add('disabled');
+                
+                cardEl.onclick = () => playCard(index);
+
+                cardEl.innerHTML = `
+                    <div class="b-card-cost">${card.cost}</div>
+                    <div class="b-card-icon">${card.icon}</div>
+                    <div>
+                        <div class="b-card-name">${card.name}</div>
+                        <div class="b-card-desc">${card.desc}</div>
+                    </div>
+                `;
+                battleDeckArea.appendChild(cardEl);
+            });
+        }
+
+        function playCard(index) {
+            if(isBattleOver) return;
+            
+            // Savaş başlamadıysa uyarı ver
+            if(document.getElementById('btn-start-fight').style.display !== 'none' && !document.getElementById('btn-start-fight').disabled) {
+                log("Önce savaşı başlatmalısın!", "log-dmg");
+                return;
+            }
+
+            const card = hand[index];
+
+            if(playerMana >= card.cost) {
+                // Manayı düş
+                playerMana -= card.cost;
+                updateManaUI();
+
+                // Efekti uygula
+                const resultMsg = card.effect(player, enemy);
+                log(`🎴 KART: ${card.name} - ${resultMsg}`, "log-magic");
+                
+                // Kartı desteden at, yenisini çek
+                hand[index] = { ...getRandomCard(), isNew: true }; // Basit animasyon için isNew eklenebilir
+                renderHand();
+                updateUI();
+            } else {
+                // Yetersiz mana görsel geri bildirimi
+                const el = battleDeckArea.children[index];
+                el.style.transform = "translateX(5px)";
+                setTimeout(() => el.style.transform = "translateX(-5px)", 50);
+                setTimeout(() => el.style.transform = "translateX(0)", 100);
+            }
+        }
+
+        // --- KART EFEKTLERİ ---
+        function heal(target, amount) {
+            target.hp = Math.min(target.maxHp, target.hp + amount);
+            createSpark(document.getElementById('player-div'), '💚');
+            showFloatingDamage(document.getElementById('player-div'), `+${amount}`, false);
+        }
+
+        function dealDirectDamage(target, amount) {
+            target.hp -= amount;
+            const div = document.getElementById('enemy-div');
+            createSpark(div, '🔥');
+            showFloatingDamage(div, amount, true); // Kırmızı göster
+            const frame = div.querySelector('.portrait-frame');
+            frame.classList.add('hit-anim');
+            setTimeout(()=> frame.classList.remove('hit-anim'), 300);
+            
+            if (target.hp <= 0) {
+                isBattleOver = true;
+                setTimeout(() => endGame(true), 500);
+            }
+        }
+
+        function addBuff(target, type, value, duration) {
+            // Buff objesine ekle
+            const id = Date.now();
+            target.buffs[id] = { type, value, expires: Date.now() + duration };
+            
+            // UI Göstergesi
+            const statusDiv = document.getElementById(target.type === 'player' ? 'p-status' : 'e-status');
+            const icon = document.createElement('span');
+            icon.className = 'status-icon';
+            icon.innerText = type === 'atk' ? '⚔️' : (type === 'def' ? '🛡️' : '❄️');
+            icon.id = `buff-${id}`;
+            statusDiv.appendChild(icon);
+
+            setTimeout(() => {
+                delete target.buffs[id];
+                const el = document.getElementById(`buff-${id}`);
+                if(el) el.remove();
+                log(`${target.name}: ${type === 'atk' ? 'Öfke' : 'Koruma'} etkisi bitti.`, "log-entry");
+            }, duration);
+        }
+
+        // --- MANA LOOP ---
+        function startManaRegen() {
+            if(manaInterval) clearInterval(manaInterval);
+            manaInterval = setInterval(() => {
+                if(!isBattleOver && playerMana < MAX_MANA) {
+                    playerMana += 1; // Saniyede 1 mana (hızdan etkilenmesin, taktiksel olsun)
+                    updateManaUI();
+                    renderHand(); // Mana gelince kartların aktif/pasif durumu değişebilir
+                }
+            }, 1000);
+        }
+
+        function updateManaUI() {
+            manaBarFill.style.width = (playerMana / MAX_MANA * 100) + '%';
+            manaText.innerText = `Mana: ${playerMana}/${MAX_MANA}`;
+        }
+
+        // --- SAVAŞ MANTIĞI ---
+        function startAutoBattle() {
+            const btn = document.getElementById('btn-start-fight');
+            btn.disabled = true;
+            btn.style.display = 'none';
+            log("🔔 SAVAŞ BAŞLADI!", "log-crit");
+
+            startManaRegen();
+
+            let turnCounter = 0;
+
+            function nextTurn() {
+                if (isBattleOver) return;
+
+                if (turnCounter % 2 === 0) performAttack(player, enemy, 'player');
+                else performAttack(enemy, player, 'enemy');
+                
+                turnCounter++;
+
+                if (!isBattleOver) {
+                    setTimeout(nextTurn, getDelay());
+                }
+            }
+            setTimeout(nextTurn, 500);
+        }
+
+        function performAttack(attacker, defender, attackerType) {
+            if (isBattleOver) return;
+
+            const attackerDiv = document.getElementById(attackerType === 'player' ? 'player-div' : 'enemy-div');
+            const defenderDiv = document.getElementById(attackerType === 'player' ? 'enemy-div' : 'player-div');
+            
+            // Animasyon için Portre Çerçevesini hedef alıyoruz
+            const atkFrame = attackerDiv.querySelector('.portrait-frame');
+            const defFrame = defenderDiv.querySelector('.portrait-frame');
+
+            const animDuration = Math.max(0.1, 0.4 / (speedMultiplier > 2 ? 2 : 1)); 
+            atkFrame.style.animationDuration = animDuration + 's';
+            defFrame.style.animationDuration = animDuration + 's';
+
+            const attackClass = attackerType === 'player' ? 'attack-anim-right' : 'attack-anim-left';
+            atkFrame.classList.add(attackClass);
+
+            const impactTime = (animDuration * 1000) * 0.5;
+
+            setTimeout(() => {
+                // Hasar Hesabı (Bufflar Dahil)
+                const result = calculateDamage(attacker, defender);
+                defender.hp -= result.damage;
+
+                if (result.critical) {
+                    document.body.classList.add('shake-screen');
+                    setTimeout(()=>document.body.classList.remove('shake-screen'), 300);
+                    createSpark(defenderDiv, '💥');
+                    triggerEmote(attackerType, 'crit');
+                } else {
+                    createSpark(defenderDiv, '💢');
+                    if(Math.random() > 0.5) triggerEmote(attackerType, 'attack');
+                }
+
+                defFrame.classList.remove('hit-anim');
+                void defFrame.offsetWidth;
+                defFrame.classList.add('hit-anim');
+
+                showFloatingDamage(defenderDiv, result.damage, result.critical);
+
+                if (defender.hp > 0 && (defender.hp / defender.maxHp) < 0.3) {
+                    triggerEmote(defenderType === 'player' ? 'enemy' : 'player', 'fear');
+                } else if (defender.hp > 0 && Math.random() > 0.6) {
+                    triggerEmote(defenderType === 'player' ? 'enemy' : 'player', 'hit');
+                }
+
+                if (attacker.name.includes("Vampir") && result.critical) {
+                    let heal = Math.floor(result.damage * 0.5);
+                    attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+                    log(`${attacker.name} Can Çaldı: +${heal}`, 'log-heal');
+                    createSpark(attackerDiv, '💚');
+                }
+
+                let msg = result.critical 
+                    ? `⚡ KRİTİK! ${attacker.name} vurdu: ${result.damage}!` 
+                    : `🗡️ ${attacker.name} vurdu: ${result.damage}`;
+                log(msg, result.critical ? 'log-crit' : 'log-entry');
+
+                updateUI();
+
+                if (defender.hp <= 0) {
+                    isBattleOver = true;
+                    setTimeout(() => endGame(attackerType === 'player'), 500);
+                }
+
+            }, impactTime);
+
+            setTimeout(() => {
+                atkFrame.classList.remove(attackClass);
+            }, impactTime * 2 + 100);
+        }
+
+        function calculateDamage(atkObj, defObj) {
+            // Buff Hesaplama
+            let currentAtk = atkObj.atk;
+            let currentDef = defObj.def;
+
+            // Saldıran Buffları
+            Object.values(atkObj.buffs).forEach(b => {
+                if(b.type === 'atk') currentAtk += Math.floor(atkObj.atk * b.value);
+                if(b.type === 'weak') currentAtk = Math.floor(currentAtk * (1 - b.value));
+            });
+
+            // Savunan Buffları
+            Object.values(defObj.buffs).forEach(b => {
+                if(b.type === 'def') currentDef += b.value;
+            });
+
+            let isCrit = (Math.random() * 100 < atkObj.crit) || atkObj.nextHitCrit;
+            if(atkObj.nextHitCrit) atkObj.nextHitCrit = false; // Tüket
+
+            let rawDmg = currentAtk * (isCrit ? 2 : 1);
+            let reducedDmg = Math.floor(rawDmg - (currentDef / 2)); 
+            reducedDmg += Math.floor(Math.random() * 6) - 2; 
+            if (reducedDmg < 1) reducedDmg = 1;
+            return { damage: reducedDmg, critical: isCrit };
+        }
+
+        // --- YARDIMCILAR ---
+        function triggerEmote(targetType, mood) {
+            if (isBattleOver && mood !== 'win' && mood !== 'lose') return;
+
+            const bubbleId = targetType === 'player' ? 'player-bubble' : 'enemy-bubble';
+            const bubble = document.getElementById(bubbleId);
+            const phrases = emotionPhrases[mood];
+            const text = phrases[Math.floor(Math.random() * phrases.length)];
+            
+            bubble.innerText = text;
+            bubble.classList.add('visible');
+            
+            if (mood === 'crit') {
+                bubble.style.color = '#e67e22';
+            } else if (mood === 'fear') {
+                bubble.style.color = '#e74c3c';
+                bubble.style.fontStyle = 'italic';
+            } else if (mood === 'win') {
+                bubble.style.color = '#2ecc71';
+            } else {
+                bubble.style.color = '#222';
+                bubble.style.fontStyle = 'normal';
+            }
+
+            setTimeout(() => {
+                bubble.classList.remove('visible');
+            }, 1500);
+        }
+
+        function log(message, type = '') {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry ' + type;
+            entry.innerText = `> ${message}`;
+            logBox.prepend(entry);
+            if (logBox.children.length > 20) logBox.lastChild.remove();
+        }
+
+        function setSpeed(multiplier) {
+            speedMultiplier = multiplier;
+            const btns = document.querySelectorAll('.speed-btn');
+            btns.forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            log(`⏩ Oyun Hızı: ${multiplier}x`, 'log-entry');
+        }
+
+        function getDelay() {
+            return BASE_TURN_DELAY / speedMultiplier;
+        }
+
+        function showFloatingDamage(targetDiv, amount, isCrit) {
+            const el = document.createElement('div');
+            el.innerText = amount;
+            el.className = 'floating-damage';
+            if (isCrit) {
+                el.classList.add('crit-text');
+                el.innerText = "KRİTİK " + amount + "!";
+            }
+            el.style.animationDuration = (0.8 / (speedMultiplier > 2 ? 2 : 1)) + 's';
+            targetDiv.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        function createSpark(targetDiv, emoji) {
+            const spark = document.createElement('div');
+            spark.className = 'hit-spark';
+            spark.innerText = emoji;
+            targetDiv.appendChild(spark);
+            setTimeout(() => spark.remove(), 500);
+        }
+
+        function updateUI() {
+            updateBar(player, 'p');
+            updateBar(enemy, 'e');
+        }
+
+        function updateBar(char, prefix) {
+            const pct = Math.max(0, (char.hp / char.maxHp) * 100);
+            const bar = document.getElementById(prefix + '-hp-bar');
+            const txt = document.getElementById(prefix + '-hp-text');
+            const img = document.getElementById(prefix + '-img');
+            const frame = document.getElementById(prefix + '-frame');
+            
+            bar.style.width = pct + '%';
+            txt.innerText = Math.max(0, char.hp);
+            
+            if(pct > 60) {
+                bar.style.background = "linear-gradient(90deg, #2ecc71, #27ae60)";
+                frame.classList.remove('scared');
+            }
+            else if(pct > 30) {
+                bar.style.background = "linear-gradient(90deg, #f1c40f, #f39c12)";
+                frame.classList.remove('scared');
+            }
+            else {
+                bar.style.background = "linear-gradient(90deg, #e74c3c, #c0392b)";
+                if(char.hp > 0) frame.classList.add('scared');
+            }
+        }
+
+        function endGame(playerWon) {
+            if(manaInterval) clearInterval(manaInterval); // Mana durdur
+            
+            endGameMenu.style.display = 'block';
+            const title = document.getElementById('end-game-title');
+            const msg = document.getElementById('end-game-msg');
+
+            if (playerWon) {
+                triggerEmote('player', 'win');
+                triggerEmote('enemy', 'lose');
+                title.innerText = "🏆 ZAFER!";
+                title.style.color = "#2ecc71";
+                msg.innerText = `${player.name}, ${enemy.name} canavarını yendi!`;
+                document.getElementById('e-frame').classList.add('dead');
+                log("🏆 SAVAŞ KAZANILDI!", "log-heal");
+            } else {
+                triggerEmote('enemy', 'win');
+                triggerEmote('player', 'lose');
+                title.innerText = "💀 YENİLGİ...";
+                title.style.color = "#e74c3c";
+                msg.innerText = `Stratejin yetersiz kaldı...`;
+                document.getElementById('p-frame').classList.add('dead');
+                log("💀 SAVAŞ KAYBEDİLDİ.", "log-dmg");
+            }
+            
+            document.getElementById('p-frame').classList.remove('scared');
+            document.getElementById('e-frame').classList.remove('scared');
+        }
+
+        function returnToMenu() {
+            battleScreen.style.display = 'none';
+            selectionScreen.style.display = 'flex';
+            document.getElementById('p-frame').classList.remove('dead');
+            document.getElementById('e-frame').classList.remove('dead');
+            
+            if(manaInterval) clearInterval(manaInterval);
+        }
+
+        initGame();
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
